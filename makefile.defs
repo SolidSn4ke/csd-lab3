@@ -1,0 +1,22 @@
+# Included by the CubeIDE-generated Debug/makefile after its source lists.
+# Pick up Core sources added since the last CubeIDE build-file generation.
+EXTRA_CORE_SRCS := $(filter-out $(C_SRCS),$(wildcard ../Core/Src/*.c))
+EXTRA_CORE_OBJS := $(patsubst ../%.c,./%.o,$(EXTRA_CORE_SRCS))
+EXTRA_CORE_DEPS := $(EXTRA_CORE_OBJS:.o=.d)
+
+C_SRCS += $(EXTRA_CORE_SRCS)
+OBJS += $(EXTRA_CORE_OBJS)
+C_DEPS += $(EXTRA_CORE_DEPS)
+
+# The generated linker response file contains only the original objects.
+USER_OBJS += $(EXTRA_CORE_OBJS)
+
+# The generated makefile includes dependencies before loading this file.
+ifneq ($(MAKECMDGOALS),clean)
+-include $(EXTRA_CORE_DEPS)
+endif
+
+.PHONY: clean-extra-core
+clean: clean-extra-core
+clean-extra-core:
+	$(RM) $(EXTRA_CORE_OBJS) $(EXTRA_CORE_DEPS) $(EXTRA_CORE_OBJS:.o=.su)

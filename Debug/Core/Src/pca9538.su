@@ -1,0 +1,3 @@
+../Core/Src/pca9538.c:9:26:read_reg	32	static
+../Core/Src/pca9538.c:13:26:write_reg	32	static
+../Core/Src/pca9538.c:17:19:pca9538_reset_oled	16	static

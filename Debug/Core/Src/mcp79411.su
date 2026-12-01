@@ -1,0 +1,7 @@
+../Core/Src/mcp79411.c:17:21:read_regs	32	static
+../Core/Src/mcp79411.c:23:21:write_regs	32	static
+../Core/Src/mcp79411.c:29:16:to_bcd	16	static
+../Core/Src/mcp79411.c:33:13:from_bcd	24	static
+../Core/Src/mcp79411.c:40:14:rtc_get_snapshot	48	static
+../Core/Src/mcp79411.c:75:21:wait_oscillator	24	static
+../Core/Src/mcp79411.c:87:14:rtc_set_datetime	48	static

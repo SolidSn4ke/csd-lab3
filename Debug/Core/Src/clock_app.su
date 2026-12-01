@@ -1,0 +1,6 @@
+../Core/Src/clock_app.c:14:13:center	32	static
+../Core/Src/clock_app.c:18:13:same_snapshot	24	static
+../Core/Src/clock_app.c:24:13:render	72	static
+../Core/Src/clock_app.c:48:13:refresh	24	static
+../Core/Src/clock_app.c:64:6:clock_app_init	8	static
+../Core/Src/clock_app.c:70:6:clock_app_process	16	static

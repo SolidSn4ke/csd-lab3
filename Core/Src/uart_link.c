@@ -7,17 +7,17 @@ static uint8_t rx_byte;
 static char rx_line[UART_LINE_SIZE];
 static size_t rx_length;
 static uart_line_result_t discard_reason;
-static uint8_t seen_cr;
 static volatile uart_line_result_t ready;
 static volatile uint8_t rx_fault;
 
-static void reset_line(void) {
+static void reset_line(void)
+{
     rx_length = 0;
     discard_reason = UART_LINE_NONE;
-    seen_cr = 0;
 }
 
-HAL_StatusTypeDef uart_link_init(void) {
+HAL_StatusTypeDef uart_link_init(void)
+{
     reset_line();
     ready = UART_LINE_NONE;
     rx_fault = 0;
@@ -25,53 +25,78 @@ HAL_StatusTypeDef uart_link_init(void) {
 }
 
 // Called only from the USART6 interrupt via HAL.
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
-    if (huart != &huart6) return;
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart != &huart6)
+        return;
 
-    if (huart->ErrorCode != HAL_UART_ERROR_NONE) {
+    if (huart->ErrorCode != HAL_UART_ERROR_NONE)
+    {
         rx_fault = 1;
         return;
     }
 
     // Stop-and-wait protocol: only one pending line is supported.
-    if (!rx_fault && ready == UART_LINE_NONE) {
-        if (rx_byte == '\n') {
-            if (discard_reason != UART_LINE_NONE) {
+    if (!rx_fault && ready == UART_LINE_NONE)
+    {
+        if (rx_byte == '\r' || rx_byte == '\n')
+        {
+            if (discard_reason != UART_LINE_NONE)
+            {
                 ready = discard_reason;
-            } else if (rx_length != 0) {
+            }
+            else if (rx_length != 0)
+            {
                 rx_line[rx_length] = '\0';
                 ready = UART_LINE_OK;
             }
             reset_line();
-        } else if (discard_reason == UART_LINE_NONE) {
-            if (rx_byte == '\r' && !seen_cr) {
-                seen_cr = 1;
-            } else if (seen_cr || rx_byte < 0x20U || rx_byte > 0x7EU) {
+        }
+        else if (discard_reason == UART_LINE_NONE)
+        {
+            if (rx_byte == 0x08U || rx_byte == 0x7FU)
+            {
+                if (rx_length > 0)
+                {
+                    --rx_length;
+                }
+            }
+            else if (rx_byte < 0x20U || rx_byte > 0x7EU)
+            {
                 discard_reason = UART_LINE_INVALID;
-            } else if (rx_length >= UART_LINE_SIZE - 1U) {
+            }
+            else if (rx_length >= UART_LINE_SIZE - 1U)
+            {
                 discard_reason = UART_LINE_TOO_LONG;
-            } else {
+            }
+            else
+            {
                 rx_line[rx_length++] = (char)rx_byte;
             }
         }
     }
 
-    if (HAL_UART_Receive_IT(huart, &rx_byte, 1) != HAL_OK) {
+    if (HAL_UART_Receive_IT(huart, &rx_byte, 1) != HAL_OK)
+    {
         rx_fault = 1;
     }
 }
 
-void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
-    if (huart == &huart6) rx_fault = 1;
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if (huart == &huart6)
+        rx_fault = 1;
 }
 
 // Called only from main; protects the mailbox from the UART IRQ.
-uart_line_result_t uart_link_read(char out[UART_LINE_SIZE]) {
+uart_line_result_t uart_link_read(char out[UART_LINE_SIZE])
+{
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
 
     uart_line_result_t result = ready;
-    if (rx_fault) {
+    if (rx_fault)
+    {
         // No RX DMA is configured; the abort is local and synchronous.
         HAL_StatusTypeDef status = HAL_UART_AbortReceive(&huart6);
         __HAL_UART_CLEAR_OREFLAG(&huart6);
@@ -79,14 +104,18 @@ uart_line_result_t uart_link_read(char out[UART_LINE_SIZE]) {
         ready = UART_LINE_NONE;
         rx_fault = 0;
         if (status != HAL_OK ||
-            HAL_UART_Receive_IT(&huart6, &rx_byte, 1) != HAL_OK) {
+            HAL_UART_Receive_IT(&huart6, &rx_byte, 1) != HAL_OK)
+        {
             __set_PRIMASK(primask);
             Error_Handler();
             return UART_LINE_RX_ERROR;
         }
         result = UART_LINE_RX_ERROR;
-    } else {
-        if (result == UART_LINE_OK) {
+    }
+    else
+    {
+        if (result == UART_LINE_OK)
+        {
             memcpy(out, rx_line, UART_LINE_SIZE);
         }
         ready = UART_LINE_NONE;
@@ -96,7 +125,8 @@ uart_line_result_t uart_link_read(char out[UART_LINE_SIZE]) {
     return result;
 }
 
-HAL_StatusTypeDef uart_link_send(const char *line) {
+HAL_StatusTypeDef uart_link_send(const char *line)
+{
     return HAL_UART_Transmit(&huart6, (uint8_t *)line,
                              (uint16_t)strlen(line), 100);
 }

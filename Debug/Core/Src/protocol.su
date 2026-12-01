@@ -1,0 +1,5 @@
+../Core/Src/protocol.c:5:13:parse_digits	32	static
+../Core/Src/protocol.c:14:13:parse_set	72	static
+../Core/Src/protocol.c:38:20:rtc_error_response	16	static
+../Core/Src/protocol.c:46:13:handle_get	88	static
+../Core/Src/protocol.c:72:6:protocol_handle	40	static

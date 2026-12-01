@@ -1,0 +1,6 @@
+../Core/Src/uart_link.c:13:13:reset_line	4	static
+../Core/Src/uart_link.c:19:19:uart_link_init	8	static
+../Core/Src/uart_link.c:28:6:HAL_UART_RxCpltCallback	16	static
+../Core/Src/uart_link.c:85:6:HAL_UART_ErrorCallback	16	static
+../Core/Src/uart_link.c:92:20:uart_link_read	48	static
+../Core/Src/uart_link.c:128:19:uart_link_send	16	static
