@@ -1,6 +1,7 @@
 module Lib (sendAll, receiveLine) where
 
 import Control.Concurrent (threadDelay)
+import Control.Monad
 import qualified Data.ByteString.Char8 as B
 
 -- Serial writes may send fewer bytes than requested.
@@ -12,7 +13,7 @@ sendAll write bytes
         if count < 0 || count > B.length bytes
             then ioError (userError "Invalid serial write result")
             else do
-                if count == 0 then threadDelay 10000 else pure ()
+                when (count == 0) $ threadDelay 10000
                 sendAll write (B.drop count bytes)
 
 -- Empty reads mean no data yet; only LF completes a protocol response.
@@ -29,7 +30,12 @@ receiveLine readChunk = go B.empty
                     line = buffered <> part
                 if B.length line > 127
                     then ioError (userError "Serial response exceeds 127 bytes")
-                    else if B.null suffix
-                        then go line
-                        else pure (if not (B.null line) && B.last line == '\r'
-                            then B.init line else line)
+                    else
+                        if B.null suffix
+                            then go line
+                            else
+                                pure
+                                    ( if not (B.null line) && B.last line == '\r'
+                                        then B.init line
+                                        else line
+                                    )

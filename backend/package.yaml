@@ -21,6 +21,8 @@ dependencies:
 - base >= 4.7 && < 5
 - serialport
 - bytestring
+- scotty
+- aeson
 
 ghc-options:
 - -Wall
