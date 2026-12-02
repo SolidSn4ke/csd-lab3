@@ -6,8 +6,7 @@ author:              "Author name here"
 maintainer:          "example@example.com"
 copyright:           "2026 Author name here"
 
-extra-source-files:
-- README.md
+# extra-source-files:
 
 # Metadata used when publishing your package
 # synopsis:            Short description of your package
@@ -36,6 +35,12 @@ ghc-options:
 
 library:
   source-dirs: src
+  when:
+    condition: '!os(windows)'
+    dependencies:
+    - unix
+    c-sources:
+    - cbits/serial_baud.c
 
 executables:
   backend-exe:
