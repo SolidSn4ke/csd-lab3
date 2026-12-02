@@ -1,4 +1,4 @@
-module TimeUtils exposing (..)
+module Utils.TimeUtils exposing (..)
 
 import Time exposing (Month(..), Weekday(..))
 
