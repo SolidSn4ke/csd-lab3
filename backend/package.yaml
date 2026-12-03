@@ -23,6 +23,7 @@ dependencies:
 - bytestring
 - scotty
 - aeson
+- wai-cors
 
 ghc-options:
 - -Wall
