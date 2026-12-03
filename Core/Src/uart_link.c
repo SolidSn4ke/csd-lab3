@@ -1,6 +1,9 @@
 #include "uart_link.h"
 #include "usart.h"
 #include "main.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include <stdbool.h>
 #include <string.h>
 
 static uint8_t rx_byte;
@@ -9,6 +12,14 @@ static size_t rx_length;
 static uart_line_result_t discard_reason;
 static volatile uart_line_result_t ready;
 static volatile uint8_t rx_fault;
+static TaskHandle_t reader_task;
+
+static void wake_reader_from_isr(void)
+{
+    BaseType_t higher_priority_woken = pdFALSE;
+    vTaskNotifyGiveFromISR(reader_task, &higher_priority_woken);
+    portYIELD_FROM_ISR(higher_priority_woken);
+}
 
 static void reset_line(void)
 {
@@ -18,6 +29,8 @@ static void reset_line(void)
 
 HAL_StatusTypeDef uart_link_init(void)
 {
+    reader_task = xTaskGetCurrentTaskHandle();
+    configASSERT(reader_task != NULL);
     reset_line();
     ready = UART_LINE_NONE;
     rx_fault = 0;
@@ -33,9 +46,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     if (huart->ErrorCode != HAL_UART_ERROR_NONE)
     {
         rx_fault = 1;
+        wake_reader_from_isr();
         return;
     }
 
+    bool wake_reader = false;
     // Stop-and-wait protocol: only one pending line is supported.
     if (!rx_fault && ready == UART_LINE_NONE)
     {
@@ -50,6 +65,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
                 rx_line[rx_length] = '\0';
                 ready = UART_LINE_OK;
             }
+            wake_reader = ready != UART_LINE_NONE;
             reset_line();
         }
         else if (discard_reason == UART_LINE_NONE)
@@ -79,20 +95,25 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     if (HAL_UART_Receive_IT(huart, &rx_byte, 1) != HAL_OK)
     {
         rx_fault = 1;
+        wake_reader = true;
     }
+    if (wake_reader)
+        wake_reader_from_isr();
 }
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
     if (huart == &huart6)
+    {
         rx_fault = 1;
+        wake_reader_from_isr();
+    }
 }
 
-// Called only from main; protects the mailbox from the UART IRQ.
+// UART/RTC task only; masks the UART IRQ without stopping the HAL timebase.
 uart_line_result_t uart_link_read(char out[UART_LINE_SIZE])
 {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    taskENTER_CRITICAL();
 
     uart_line_result_t result = ready;
     if (rx_fault)
@@ -106,7 +127,7 @@ uart_line_result_t uart_link_read(char out[UART_LINE_SIZE])
         if (status != HAL_OK ||
             HAL_UART_Receive_IT(&huart6, &rx_byte, 1) != HAL_OK)
         {
-            __set_PRIMASK(primask);
+            taskEXIT_CRITICAL();
             Error_Handler();
             return UART_LINE_RX_ERROR;
         }
@@ -121,7 +142,7 @@ uart_line_result_t uart_link_read(char out[UART_LINE_SIZE])
         ready = UART_LINE_NONE;
     }
 
-    __set_PRIMASK(primask);
+    taskEXIT_CRITICAL();
     return result;
 }
 

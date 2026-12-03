@@ -1,10 +1,10 @@
 #include "ssd1306.h"
-#include "i2c.h"
+#include "i2c_bus.h"
 #include "pca9538.h"
 #include "font.h"
 #include <string.h>
 #define OLED_ADDR (0x3CU << 1)
-#define OLED_TIMEOUT_MS 150U
+#define OLED_TIMEOUT_MS 30U
 
 // Byte 0 is the SSD1306 data control byte. The rest is the framebuffer.
 static uint8_t frame[OLED_BUFFER_SIZE + 1U] = {0x40U};
@@ -16,22 +16,22 @@ HAL_StatusTypeDef oled_init(void) {
     uint8_t commands[] = {0x00, 0xAE, 0x20,0x00, 0xC8, 0x40,
         0x81,0xFF, 0xA1, 0xA6, 0xA8,0x3F, 0xA4, 0xD3,0x00,
         0xD5,0xF0, 0xD9,0x22, 0xDA,0x12, 0xDB,0x20, 0x8D,0x14};
-    status = HAL_I2C_Master_Transmit(&hi2c1, OLED_ADDR, commands,
+    status = i2c_bus_transmit(OLED_ADDR, commands,
                                      sizeof commands, OLED_TIMEOUT_MS);
     if (status != HAL_OK) return status;
     oled_clear();
     status = oled_update();
     if (status != HAL_OK) return status;
     uint8_t on[] = {0x00, 0xAF};
-    return HAL_I2C_Master_Transmit(&hi2c1, OLED_ADDR, on, sizeof on, OLED_TIMEOUT_MS);
+    return i2c_bus_transmit(OLED_ADDR, on, sizeof on, OLED_TIMEOUT_MS);
 }
 
 HAL_StatusTypeDef oled_update(void) {
     uint8_t window[] = {0x00, 0x21,0x00,0x7F, 0x22,0x00,0x07};
-    HAL_StatusTypeDef status = HAL_I2C_Master_Transmit(&hi2c1, OLED_ADDR,
+    HAL_StatusTypeDef status = i2c_bus_transmit(OLED_ADDR,
         window, sizeof window, OLED_TIMEOUT_MS);
     if (status != HAL_OK) return status;
-    return HAL_I2C_Master_Transmit(&hi2c1, OLED_ADDR, frame,
+    return i2c_bus_transmit(OLED_ADDR, frame,
                                     sizeof frame, OLED_TIMEOUT_MS);
 }
 void oled_fill(bool on) {

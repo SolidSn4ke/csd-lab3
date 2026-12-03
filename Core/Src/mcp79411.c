@@ -1,5 +1,7 @@
 #include "mcp79411.h"
-#include "i2c.h"
+#include "i2c_bus.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 #define RTC_ADDR (0x6FU << 1)
 #define RTCSEC 0x00U
@@ -10,19 +12,16 @@
 #define PWRFAIL 0x10U
 #define VBATEN 0x08U
 #define EXTOSC 0x08U
-#define IO_TIMEOUT_MS 50U
 #define STOP_TIMEOUT_MS 100U
 #define START_TIMEOUT_MS 1500U
 
 static rtc_result_t read_regs(uint8_t reg, uint8_t *data, uint16_t size) {
-    return HAL_I2C_Mem_Read(&hi2c1, RTC_ADDR, reg, I2C_MEMADD_SIZE_8BIT,
-                            data, size, IO_TIMEOUT_MS) == HAL_OK
+    return i2c_bus_read(RTC_ADDR, reg, data, size) == HAL_OK
            ? RTC_OK : RTC_I2C_ERROR;
 }
 
 static rtc_result_t write_regs(uint8_t reg, uint8_t *data, uint16_t size) {
-    return HAL_I2C_Mem_Write(&hi2c1, RTC_ADDR, reg, I2C_MEMADD_SIZE_8BIT,
-                             data, size, IO_TIMEOUT_MS) == HAL_OK
+    return i2c_bus_write(RTC_ADDR, reg, data, size) == HAL_OK
            ? RTC_OK : RTC_I2C_ERROR;
 }
 
@@ -79,7 +78,8 @@ static rtc_result_t wait_oscillator(bool running, uint32_t timeout) {
         rtc_result_t result = read_regs(RTCWKDAY, &value, 1);
         if (result != RTC_OK) return result;
         if (((value & OSCRUN) != 0) == running) return RTC_OK;
-        HAL_Delay(2);
+        /* No I2C mutex is held while the oscillator settles. */
+        vTaskDelay(pdMS_TO_TICKS(2));
     } while ((uint32_t)(HAL_GetTick() - start) < timeout);
     return RTC_DEVICE_ERROR;
 }

@@ -13,6 +13,7 @@ typedef enum {
     UART_LINE_RX_ERROR
 } uart_line_result_t;
 
+// Initialize from the task which will read lines; ISR notifications target it.
 HAL_StatusTypeDef uart_link_init(void);
 uart_line_result_t uart_link_read(char out[UART_LINE_SIZE]);
 HAL_StatusTypeDef uart_link_send(const char *line);
